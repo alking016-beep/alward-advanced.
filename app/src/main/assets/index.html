@@ -24,10 +24,86 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172c4d;color:white;padding:10px 15px;border-radius:22px;font-size:12px;z-index:20;box-shadow:0 4px 16px #0003;display:none;max-width:90%;text-align:center}
 @media(min-width:700px){.paper{padding:40px 55px}.toolbar{padding-inline:calc((100% - 850px)/2)}}
 @media print{.top,.toolbar,#name,.hint,footer{display:none!important}body{background:#fff}.paper{width:100%;margin:0;padding:0;box-shadow:none;border:0}#editor{min-height:0}}
+</style><style>
+/* Professional ribbon */
+:root{--paper-margin:22mm;--page-width:210mm;--page-min:297mm;--accent:#315b91}
+.ribbon{background:#f8fafc;border-bottom:1px solid var(--line);padding:8px 10px;position:sticky;top:0;z-index:8}
+.tabs{display:flex;gap:6px;overflow:auto;padding-bottom:7px}
+.tabs button{white-space:nowrap;border-radius:9px;font-weight:700;color:#52647b;background:#fff}
+.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pane{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;gap:7px;flex-wrap:wrap;align-items:center}
+.pane.active{display:flex}
+.pane button,.pane select,.pane input{font-size:12px}
+.pane label{font-size:12px;color:#53647a;display:flex;align-items:center;gap:5px}
+.pane input[type=color]{width:34px;height:32px;padding:2px;border:1px solid var(--line);border-radius:7px}
+.pane input[type=number]{width:64px;padding:7px;border:1px solid var(--line);border-radius:7px}
+.pane select{max-width:145px;padding:8px;border:1px solid var(--line);border-radius:8px;background:white}
+.pane .wide{min-width:120px}
+.statusline{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 12px;color:var(--muted);font-size:11px}
+#editor[spellcheck="false"]{ -webkit-spell-check:none }
+#editor img{max-width:100%;height:auto}
+#editor .page-break{break-after:page;page-break-after:always;border-top:2px dashed #b6c2d1;margin:24px 0;height:1px}
+#editor .shape{display:inline-block;vertical-align:middle}
+.modalback{position:fixed;inset:0;background:#0b1b31a6;z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;width:min(520px,100%);max-height:85vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 20px 70px #0004}
+.modal h3{margin:0 0 12px;color:var(--navy)}
+.modal .field{display:flex;flex-direction:column;gap:5px;margin:10px 0;font-size:13px}
+.modal input,.modal select{padding:10px;border:1px solid var(--line);border-radius:9px}
+.modal .buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@page{size:A4 portrait;margin:var(--paper-margin)}
+@media print{.ribbon,.statusline,.actions,.top,.toolbar,#name,.hint,footer,.modalback{display:none!important}.paper{width:auto;max-width:none;min-height:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0}#editor{min-height:0}#editor .page-break{border:0;margin:0;height:0;break-after:page;page-break-after:always}}
 </style></head>
 <body>
 <header class="top"><div class="brand"><div class="logo">✎</div><div><h1>الورود المجاني</h1><small>محرر مستنداتك العربية</small></div></div>
 <div class="actions"><button class="primary" onclick="newDoc()">＋ مستند جديد</button><button onclick="saveDoc()">حفظ المستند</button><button onclick="library()">مستنداتي</button><button onclick="exportTxt()">تصدير نص</button><button onclick="window.print()">طباعة / PDF</button></div></header>
+
+<div class="ribbon" id="ribbon">
+ <div class="tabs">
+  <button class="active" data-pane="home">الرئيسية</button><button data-pane="insert">إدراج</button><button data-pane="layout">تخطيط الصفحة</button><button data-pane="review">مراجعة</button><button data-pane="references">مراجع</button><button data-pane="view">عرض</button><button data-pane="file">ملف</button>
+ </div>
+ <div class="pane active" id="pane-home">
+  <select id="langSelect" onchange="setLanguage(this.value)"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="ur">اردو</option><option value="es">Español</option></select>
+  <select id="fontSelect" onchange="setFont(this.value)"><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Georgia">Georgia</option><option value="Courier New">Courier New</option><option value="Verdana">Verdana</option></select>
+  <select id="fontSizeSelect" onchange="setFontSize(this.value)"><option value="16px">16</option><option value="18px" selected>18</option><option value="20px">20</option><option value="24px">24</option><option value="28px">28</option><option value="32px">32</option></select>
+  <label>لون النص <input type="color" value="#243247" onchange="setColor(this.value)"></label><label>تمييز <input type="color" value="#fff2a8" onchange="highlight(this.value)"></label>
+  <button onclick="cmd('justifyFull')">ضبط النص</button><button onclick="cmd('indent')">زيادة المسافة</button><button onclick="cmd('outdent')">تقليل المسافة</button>
+ </div>
+ <div class="pane" id="pane-insert">
+  <button onclick="document.getElementById('imagePick').click()">إدراج صورة</button><input id="imagePick" type="file" accept="image/*" hidden onchange="insertImageFile(this)">
+  <button onclick="insertShape('rect')">مستطيل</button><button onclick="insertShape('circle')">دائرة</button><button onclick="insertShape('line')">خط</button>
+  <button onclick="insertChart()">رسم بياني</button><button onclick="insertDiagram()">مخطط هيكلي</button><button onclick="insertArtText()">نص فني</button>
+  <button onclick="insertTable()">جدول</button><button onclick="insertPageBreak()">فاصل صفحة</button><button onclick="insertLink()">رابط</button>
+ </div>
+ <div class="pane" id="pane-layout">
+  <label>حجم الورق <select id="paperSize"><option value="A4">A4</option><option value="A5">A5</option><option value="Letter">Letter</option><option value="Legal">Legal</option></select></label>
+  <label>الاتجاه <select id="orientation"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select></label>
+  <label>الهامش (مم) <input id="margin" type="number" min="5" max="50" value="22"></label>
+  <label><input id="mirrorMargins" type="checkbox"> هوامش معكوسة</label>
+  <button onclick="applyPageSetup()">تطبيق إعداد الصفحة</button><button onclick="window.print()">معاينة / طباعة</button>
+ </div>
+ <div class="pane" id="pane-review">
+  <input id="findText" class="wide" placeholder="ابحث عن نص">
+  <input id="replaceText" class="wide" placeholder="استبدال بـ">
+  <button onclick="findText()">بحث</button><button onclick="replaceText()">استبدال الكل</button>
+  <label><input type="checkbox" id="spellToggle" checked onchange="e.setAttribute('spellcheck',this.checked)"> التدقيق الإملائي</label>
+  <button onclick="runGrammarCheck()">مراجعة لغوية</button><button onclick="sortTable()">فرز بيانات الجدول</button><button onclick="calculateTable()">حساب صيغ الجدول</button>
+ </div>
+ <div class="pane" id="pane-references">
+  <button onclick="insertTOC()">فهرس المحتويات</button><button onclick="addFigureCaption()">تسمية شكل</button><button onclick="insertFigureIndex()">فهرس الرسومات</button>
+  <button onclick="addReference()">إضافة مرجع</button><button onclick="insertReferences()">قائمة المراجع</button>
+ </div>
+ <div class="pane" id="pane-view">
+  <button onclick="setZoom(90)">90%</button><button onclick="setZoom(100)">100%</button><button onclick="setZoom(120)">120%</button>
+  <button onclick="toggleFocus()">وضع التركيز</button><button onclick="showMetadata()">خصائص المستند</button>
+ </div>
+ <div class="pane" id="pane-file">
+  <button onclick="saveDoc()">حفظ</button><button onclick="saveAs()">حفظ باسم</button><button onclick="openHtmlFile()">فتح مستند</button><input id="openPick" type="file" accept=".html,.htm,.txt" hidden onchange="loadHtmlFile(this)">
+  <button onclick="exportHtml()">حفظ كصفحة ويب</button><button onclick="saveTemplate()">حفظ كقالب</button><button onclick="openTemplates()">قوالبي</button>
+  <button onclick="protectDocument()">حماية بكلمة مرور</button><button onclick="removeProtection()">إلغاء الحماية</button>
+ </div>
+</div>
+<div class="statusline"><span id="wordCount">0 كلمة</span><span id="pageCount">صفحة تقريبية: 1</span><span id="saveState">غير محفوظ</span></div>
+<div class="modalback" id="modalback"><div class="modal"><h3 id="modalTitle">الورود المجاني</h3><div id="modalBody"></div><div class="buttons"><button class="primary" id="modalOk">موافق</button><button onclick="closeModal()">إلغاء</button></div></div></div>
 <div id="work">
 <div class="toolbar">
 <div class="toolrow"><button title="تراجع" onclick="cmd('undo')">↶</button><button title="إعادة" onclick="cmd('redo')">↷</button><select onchange="formatBlock(this.value);this.selectedIndex=0"><option value="">نمط الفقرة</option><option value="p">فقرة عادية</option><option value="h1">عنوان رئيسي</option><option value="h2">عنوان فرعي</option><option value="h3">عنوان صغير</option><option value="blockquote">اقتباس</option></select><select onchange="size(this.value);this.selectedIndex=0"><option value="">حجم الخط</option><option value="2">صغير</option><option value="3">عادي</option><option value="4">كبير</option><option value="5">أكبر</option><option value="6">كبير جداً</option></select></div>
@@ -84,4 +160,47 @@ e.addEventListener('paste',function(ev){
  }
 });
 e.addEventListener('click',ev=>{if(ev.target.tagName==='IMG'){ev.target.style.outline='2px solid #d6a84f';setTimeout(()=>ev.target.style.outline='',700)}});
-</script></body></html>
+</script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('pane-'+b.dataset.pane).classList.add('active')}));
+ window.setLanguage=function(v){e.setAttribute('lang',v);e.setAttribute('dir',['ar','ur'].includes(v)?'rtl':'ltr');e.focus()};
+ window.setFont=function(v){e.focus();document.execCommand('fontName',false,v)};
+ window.setFontSize=function(v){e.focus();let s=window.getSelection();if(!s.rangeCount)return;let span=document.createElement('span');span.style.fontSize=v;try{s.getRangeAt(0).surroundContents(span)}catch(x){document.execCommand('fontSize',false,'4');let f=e.querySelector('font[size="4"]');if(f)f.style.fontSize=v}};
+ window.setColor=function(v){e.focus();document.execCommand('foreColor',false,v)};
+ window.highlight=function(v){e.focus();document.execCommand('hiliteColor',false,v)};
+ window.applyPageSetup=function(){let size=$('paperSize').value,ori=$('orientation').value,m=Math.max(5,Math.min(50,Number($('margin').value)||22));document.documentElement.style.setProperty('--paper-margin',m+'mm');document.documentElement.style.setProperty('--page-width',ori==='landscape'?'297mm':'210mm');document.documentElement.style.setProperty('--page-min',ori==='landscape'?'210mm':'297mm');let old=document.getElementById('dynamicPageStyle');if(old)old.remove();let st=document.createElement('style');st.id='dynamicPageStyle';st.textContent='@page{size:'+size+' '+ori+';margin:'+m+'mm}'+($('mirrorMargins').checked?'@page:left{margin-left:'+(m+8)+'mm;margin-right:'+m+'mm}@page:right{margin-left:'+m+'mm;margin-right:'+(m+8)+'mm}':'');document.head.append(st);notify('تم تطبيق إعدادات الصفحة؛ تظهر النتيجة في معاينة الطباعة.')};
+ window.insertImageFile=function(inp){let f=inp.files&&inp.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{e.focus();document.execCommand('insertHTML',false,'<img alt="صورة مدرجة" src="'+r.result+'">');notify('أدرجت الصورة. احفظ المستند للاحتفاظ بها.')};r.readAsDataURL(f);inp.value=''};
+ window.insertShape=function(type){let svg=type==='circle'?'<circle cx="55" cy="40" r="28" fill="#dbeafe" stroke="#315b91" stroke-width="3"/>':type==='line'?'<path d="M8 40H108" stroke="#315b91" stroke-width="4"/>':'<rect x="8" y="10" width="94" height="60" rx="8" fill="#dbeafe" stroke="#315b91" stroke-width="3"/>';e.focus();document.execCommand('insertHTML',false,'<svg class="shape" width="120" height="82" viewBox="0 0 115 82" xmlns="http://www.w3.org/2000/svg">'+svg+'</svg>')};
+ window.insertChart=function(){let vals=prompt('أدخل قيماً رقمية مفصولة بفواصل، مثال: 12,20,16,30');if(!vals)return;let a=vals.split(',').map(Number).filter(Number.isFinite);if(!a.length)return;let max=Math.max(...a,1),bars=a.map((v,i)=>'<div style="display:inline-flex;flex-direction:column;justify-content:end;align-items:center;height:170px;width:48px;margin:3px"><span>'+v+'</span><div style="width:30px;height:'+(Math.max(4,v/max*125))+'px;background:#315b91;border-radius:5px 5px 0 0"></div><small>'+(i+1)+'</small></div>').join('');e.focus();document.execCommand('insertHTML',false,'<div contenteditable="false" style="border:1px solid #ccd5e1;border-radius:10px;padding:12px;margin:12px 0"><b>رسم بياني</b><div style="display:flex;align-items:end;overflow:auto">'+bars+'</div></div><p><br></p>')};
+ window.insertDiagram=function(){let t=prompt('اكتب مراحل المخطط مفصولة بعلامة >','البداية > التخطيط > التنفيذ > النتيجة');if(!t)return;let a=t.split('>').map(x=>x.trim()).filter(Boolean);let html='<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:14px 0">'+a.map((x,i)=>'<span style="border:2px solid #315b91;background:#eaf1fa;padding:10px 14px;border-radius:9px">'+x+'</span>'+(i<a.length-1?'<b> ← </b>':'')).join('')+'</div><p><br></p>';e.focus();document.execCommand('insertHTML',false,html)};
+ window.insertArtText=function(){let t=prompt('اكتب النص الفني');if(t)e.focus(),document.execCommand('insertHTML',false,'<p style="font-size:28px;font-weight:bold;color:#315b91;text-shadow:2px 2px 0 #d6a84f;text-align:center">'+t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p>')};
+ window.insertPageBreak=function(){e.focus();document.execCommand('insertHTML',false,'<div class="page-break" contenteditable="false"></div><p><br></p>')};
+ window.insertLink=function(){let u=prompt('أدخل رابطاً يبدأ بـ https://');if(u&&/^https:\/\//i.test(u)){e.focus();document.execCommand('createLink',false,u)}};
+ window.findText=function(){let q=$('findText').value;if(!q)return;let ok=window.find(q,false,false,true,false,false,false);notify(ok?'تم العثور على النص':'لم يتم العثور على النص')};
+ window.replaceText=function(){let q=$('findText').value,r=$('replaceText').value;if(!q)return;let count=0;const walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);nodes.forEach(n=>{let s=n.nodeValue;if(s.includes(q)){count+=(s.split(q).length-1);n.nodeValue=s.split(q).join(r)}});notify('تم استبدال '+count+' موضعاً')};
+ window.runGrammarCheck=function(){e.setAttribute('spellcheck','true');notify('تم تفعيل التدقيق المتاح من لوحة مفاتيح أندرويد. المراجعة النحوية المتقدمة تحتاج خدمة لغوية متصلة بالإنترنت.')};
+ window.sortTable=function(){let s=window.getSelection(),cell=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).closest('td,th'),table=cell&&cell.closest('table');if(!table){notify('ضع المؤشر داخل الجدول أولاً');return}let idx=Array.from(cell.parentElement.children).indexOf(cell),rows=Array.from(table.rows).slice(1);rows.sort((a,b)=>a.cells[idx].innerText.localeCompare(b.cells[idx].innerText,'ar',{numeric:true}));rows.forEach(r=>table.tBodies[0].appendChild(r));notify('تم فرز صفوف الجدول حسب العمود المحدد')};
+ window.calculateTable=function(){let tables=e.querySelectorAll('table'),done=0;tables.forEach(t=>Array.from(t.rows).forEach((row,ri)=>Array.from(row.cells).forEach((c,ci)=>{let m=c.innerText.trim().match(/^=(SUM|AVERAGE|MIN|MAX|COUNT)\(([A-Z]\d+):([A-Z]\d+)\)$/i);if(!m)return;let col=x=>x.charCodeAt(0)-65,parse=x=>{let z=x.match(/^([A-Z])(\d+)$/);return {c:col(z[1]),r:+z[2]-1}},a=parse(m[2]),b=parse(m[3]),nums=[];for(let r=Math.min(a.r,b.r);r<=Math.max(a.r,b.r);r++)for(let k=Math.min(a.c,b.c);k<=Math.max(a.c,b.c);k++){let v=Number((t.rows[r]&&t.rows[r].cells[k]||{}).innerText);if(Number.isFinite(v))nums.push(v)}let v=m[1].toUpperCase()==='SUM'?nums.reduce((x,y)=>x+y,0):m[1].toUpperCase()==='AVERAGE'?(nums.length?nums.reduce((x,y)=>x+y,0)/nums.length:0):m[1].toUpperCase()==='MIN'?Math.min(...nums):m[1].toUpperCase()==='MAX'?Math.max(...nums):nums.length;c.innerText=String(v);done++})));notify('تم حساب '+done+' صيغة. الصيغ المدعومة: SUM وAVERAGE وMIN وMAX وCOUNT بنطاق مثل =SUM(A1:A3).')};
+ window.insertTOC=function(){let hs=Array.from(e.querySelectorAll('h1,h2,h3'));if(!hs.length){notify('أضف عناوين للمستند أولاً');return}let html='<div class="toc"><h2>فهرس المحتويات</h2><ol>'+hs.map((h,i)=>'<li>'+h.innerText+'</li>').join('')+'</ol></div>';e.focus();document.execCommand('insertHTML',false,html)};
+ window.addFigureCaption=function(){let t=prompt('عنوان الشكل أو الصورة');if(t)e.focus(),document.execCommand('insertHTML',false,'<p class="figure-caption" style="text-align:center;font-size:13px;color:#53647a">شكل: '+t+'</p>')};
+ window.insertFigureIndex=function(){let a=Array.from(e.querySelectorAll('.figure-caption'));if(!a.length){notify('أضف تسميات للأشكال أولاً');return}e.focus();document.execCommand('insertHTML',false,'<h2>فهرس الرسومات</h2><ol>'+a.map(x=>'<li>'+x.innerText+'</li>').join('')+'</ol>')};
+ window.addReference=function(){let v=prompt('اكتب بيانات المرجع (المؤلف، السنة، العنوان، الناشر أو الرابط)');if(v){let a=JSON.parse(localStorage.getItem('alward_refs')||'[]');a.push(v);localStorage.setItem('alward_refs',JSON.stringify(a));notify('تمت إضافة المرجع إلى قائمة المراجع')}};window.insertReferences=function(){let a=JSON.parse(localStorage.getItem('alward_refs')||'[]');if(!a.length){notify('لا توجد مراجع محفوظة');return}e.focus();document.execCommand('insertHTML',false,'<h2>المراجع</h2><ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>')};
+ window.setZoom=function(z){$('editor').style.zoom=(z/100);notify('تكبير العرض '+z+'%')};window.toggleFocus=function(){let p=$('work');p.classList.toggle('focusmode');$('ribbon').style.display=p.classList.contains('focusmode')?'none':'block';document.querySelector('.top').style.display=p.classList.contains('focusmode')?'none':'block'};
+ window.showMetadata=function(){let a=docs().find(x=>x.id===id),created=a&&a.created?new Date(a.created).toLocaleString():'غير متاح',modified=a&&a.modified?new Date(a.modified).toLocaleString():'لم يُحفظ بعد';openModal('خصائص المستند','<p><b>اسم الملف:</b> '+n.value+'</p><p><b>تاريخ الإنشاء:</b> '+created+'</p><p><b>آخر تعديل:</b> '+modified+'</p><p><b>عدد الكلمات:</b> '+e.innerText.trim().split(/\s+/).filter(Boolean).length+'</p>',()=>closeModal())};
+ window.openHtmlFile=function(){$('openPick').click()};window.loadHtmlFile=function(inp){let f=inp.files&&inp.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let txt=String(r.result);if(/\.txt$/i.test(f.name))e.innerText=txt;else{let d=new DOMParser().parseFromString(txt,'text/html');e.innerHTML=d.body.innerHTML}n.value=f.name.replace(/\.(html?|txt)$/i,'');id=null;notify('تم فتح المستند؛ احفظه لإضافته إلى مستنداتك')};r.readAsText(f);inp.value=''};
+ window.exportHtml=function(){let html='<!doctype html><html lang="'+e.lang+'" dir="'+e.dir+'"><head><meta charset="utf-8"><title>'+n.value+'</title></head><body>'+e.innerHTML+'</body></html>';downloadText(html,(n.value||'document')+'.html','text/html;charset=utf-8')};
+ window.saveAs=function(){let v=prompt('اسم النسخة الجديدة',n.value+' - نسخة');if(!v)return;let old=id;id=null;n.value=v;saveDoc();id=old};
+ window.saveTemplate=function(){let a=JSON.parse(localStorage.getItem('alward_templates')||'[]');let v=prompt('اسم القالب');if(!v)return;a.push({name:v,html:e.innerHTML});localStorage.setItem('alward_templates',JSON.stringify(a));notify('تم حفظ القالب على الهاتف')};
+ window.openTemplates=function(){let a=JSON.parse(localStorage.getItem('alward_templates')||'[]');if(!a.length){notify('لا توجد قوالب محفوظة');return}let opts=a.map((x,i)=>(i+1)+'. '+x.name).join('\n');let n=Number(prompt('اختر رقم القالب:\n'+opts))-1;if(a[n]){e.innerHTML=a[n].html;id=null;notify('تم فتح القالب')}};
+ function openModal(title,body,ok){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalback').style.display='flex';$('modalOk').onclick=ok}window.closeModal=function(){$('modalback').style.display='none'};
+ async function deriveKey(pass,salt){let base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+ window.protectDocument=async function(){if(!crypto.subtle){notify('التشفير الآمن غير مدعوم في هذا الجهاز/المتصفح');return}let pass=prompt('أنشئ كلمة مرور قوية لهذا المستند');if(!pass||pass.length<8){notify('استخدم كلمة مرور من 8 أحرف على الأقل');return}let confirmPass=prompt('أعد كتابة كلمة المرور');if(pass!==confirmPass){notify('كلمتا المرور غير متطابقتين');return}try{let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await deriveKey(pass,salt),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(e.innerHTML));let a=docs(),k=id||String(Date.now()),d={id:k,name:n.value,encrypted:true,salt:Array.from(salt),iv:Array.from(iv),data:Array.from(new Uint8Array(data)),created:Date.now(),modified:Date.now()};let i=a.findIndex(x=>x.id===k);if(i>=0){d.created=a[i].created||Date.now();a[i]=d}else a.unshift(d);localStorage.setItem('alward_docs',JSON.stringify(a));id=k;notify('تم حفظ نسخة مشفرة بكلمة مرور. احتفظ بها ولا تنسَ كلمة المرور.')}catch(x){notify('تعذر تشفير المستند أو حفظه')}};window.removeProtection=function(){notify('لإزالة الحماية افتح المستند بكلمة مروره ثم استخدم «حفظ باسم» كنسخة غير محمية.')};
+ const originalLibrary=window.library;window.library=function(){let a=docs();$('work').style.display='none';$('library').style.display='block';let box=$('docs');box.innerHTML='';a.forEach(d=>{let p=document.createElement('div');p.className='doc';let s=document.createElement('span');s.textContent=d.name+(d.encrypted?' 🔒':'');let b=document.createElement('button');b.textContent='فتح';b.onclick=async()=>{if(d.encrypted){let pass=prompt('أدخل كلمة مرور المستند');if(!pass)return;try{let key=await deriveKey(pass,new Uint8Array(d.salt)),buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(d.iv)},key,new Uint8Array(d.data));e.innerHTML=new TextDecoder().decode(buf)}catch(x){notify('كلمة المرور غير صحيحة أو الملف تالف');return}}else e.innerHTML=d.html;n.value=d.name;id=d.id;back()};p.append(s,b);box.append(p)})};
+ const oldSave=window.saveDoc;window.saveDoc=function(){let a=docs(),k=id||String(Date.now()),prev=a.find(x=>x.id===k);if(prev&&prev.encrypted){notify('هذا المستند محمي. استخدم حفظ باسم لإنشاء نسخة قابلة للتعديل أو أعد فتحه بعد فك الحماية.');return}let d={id:k,name:n.value,html:e.innerHTML,created:prev&&prev.created||Date.now(),modified:Date.now()};let i=a.findIndex(x=>x.id===k);if(i<0)a.unshift(d);else a[i]=d;try{localStorage.setItem('alward_docs',JSON.stringify(a));id=k;$('saveState').textContent='تم الحفظ '+new Date().toLocaleTimeString();notify('تم حفظ المستند على الهاتف')}catch(x){notify('مساحة التخزين غير كافية؛ قلل حجم الصور')}};
+ function downloadText(txt,name,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([txt],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+ setInterval(()=>{let words=e.innerText.trim().split(/\s+/).filter(Boolean).length;$('wordCount').textContent=words+' كلمة';$('pageCount').textContent='صفحات تقريبية: '+Math.max(1,Math.ceil(e.innerText.length/1700));$('saveState').textContent='تعديلات غير محفوظة'},2500);
+})();
+</script>
+</body></html>
