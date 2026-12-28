@@ -190,7 +190,49 @@ e.addEventListener('click',ev=>{if(ev.target.tagName==='IMG'){ev.target.style.ou
  window.setZoom=function(z){$('editor').style.zoom=(z/100);notify('تكبير العرض '+z+'%')};window.toggleFocus=function(){let p=$('work');p.classList.toggle('focusmode');$('ribbon').style.display=p.classList.contains('focusmode')?'none':'block';document.querySelector('.top').style.display=p.classList.contains('focusmode')?'none':'block'};
  window.showMetadata=function(){let a=docs().find(x=>x.id===id),created=a&&a.created?new Date(a.created).toLocaleString():'غير متاح',modified=a&&a.modified?new Date(a.modified).toLocaleString():'لم يُحفظ بعد';openModal('خصائص المستند','<p><b>اسم الملف:</b> '+n.value+'</p><p><b>تاريخ الإنشاء:</b> '+created+'</p><p><b>آخر تعديل:</b> '+modified+'</p><p><b>عدد الكلمات:</b> '+e.innerText.trim().split(/\s+/).filter(Boolean).length+'</p>',()=>closeModal())};
  window.openHtmlFile=function(){$('openPick').click()};window.loadHtmlFile=function(inp){let f=inp.files&&inp.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let txt=String(r.result);if(/\.txt$/i.test(f.name))e.innerText=txt;else{let d=new DOMParser().parseFromString(txt,'text/html');e.innerHTML=d.body.innerHTML}n.value=f.name.replace(/\.(html?|txt)$/i,'');id=null;notify('تم فتح المستند؛ احفظه لإضافته إلى مستنداتك')};r.readAsText(f);inp.value=''};
- window.exportHtml=function(){let html='<!doctype html><html lang="'+e.lang+'" dir="'+e.dir+'"><head><meta charset="utf-8"><title>'+n.value+'</title></head><body>'+e.innerHTML+'</body></html>';downloadText(html,(n.value||'document')+'.html','text/html;charset=utf-8')};
+ window.exportHtml=function(){let html='<!doctype html><html lang="'+e.lang+'" dir="'+e.dir+'"><head><meta charset="utf-8"><title>'+n.value+'</title></head><body>'+e.innerHTML+'
+<style>
+body.night{background:#111827;color:#e5e7eb}body.night .ribbon,body.night .pane,body.night .toolbar,body.night #name,body.night .paper,body.night .doc{background:#1f2937;color:#e5e7eb;border-color:#374151}body.night button,body.night input,body.night select{background:#273449;color:#fff;border-color:#4b5563}body.night #editor{color:#f3f4f6}
+.pro-tools{display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#fff;border-bottom:1px solid var(--line)}.pro-tools button{white-space:nowrap;font-size:12px}@media print{.pro-tools{display:none!important}}
+#editor .doc-header{border-bottom:1px solid #cbd5e1;padding-bottom:7px;margin-bottom:14px;color:#53647a;font-size:13px}#editor .doc-footer{border-top:1px solid #cbd5e1;padding-top:7px;margin-top:14px;color:#53647a;text-align:center;font-size:13px}
+</style>
+<div class="pro-tools">
+<button onclick="toggleNightMode()">الوضع الليلي</button><button onclick="insertDocHeader()">رأس المستند</button><button onclick="insertDocFooter()">تذييل المستند</button><button onclick="insertPageNumber()">رقم الصفحة</button><button onclick="showVersionHistory()">سجل النسخ</button><button onclick="restoreDraft()">استعادة المسودة</button><button onclick="insertQuickTemplate('report')">قالب تقرير</button><button onclick="insertQuickTemplate('letter')">قالب خطاب</button><button onclick="insertQuickTemplate('cv')">قالب سيرة ذاتية</button><button onclick="duplicateDocument()">إنشاء نسخة</button>
+</div>
+<script id="professionalFeatures">
+(function(){
+const ed=document.getElementById('editor'),nm=document.getElementById('name'),D='alward_autodraft_v3',V='alward_versions_v3';
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(x){return f}};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function status(s){let x=document.getElementById('saveState');if(x)x.textContent=s}
+function snap(){let a=read(V,[]);a.unshift({name:nm.value,html:ed.innerHTML,time:Date.now()});localStorage.setItem(V,JSON.stringify(a.slice(0,15)))}
+window.toggleNightMode=function(){document.body.classList.toggle('night');localStorage.setItem('alward_night',document.body.classList.contains('night')?'1':'0')};
+if(localStorage.getItem('alward_night')==='1')document.body.classList.add('night');
+window.insertDocHeader=function(){let t=prompt('نص رأس المستند');if(t){ed.focus();document.execCommand('insertHTML',false,'<div class="doc-header">'+esc(t)+'</div><p><br></p>')}};
+window.insertDocFooter=function(){let t=prompt('نص تذييل المستند');if(t){ed.focus();document.execCommand('insertHTML',false,'<div class="doc-footer">'+esc(t)+'</div><p><br></p>')}};
+window.insertPageNumber=function(){ed.focus();document.execCommand('insertHTML',false,'<span contenteditable="false" style="border:1px solid #ccd5e1;padding:2px 7px">[رقم الصفحة]</span>')};
+window.showVersionHistory=function(){let a=read(V,[]);if(!a.length){notify('لا توجد نسخ سابقة');return}let s=a.map((x,i)=>(i+1)+') '+new Date(x.time).toLocaleString()+' — '+x.name).join('\n');let i=Number(prompt('اختر نسخة لاستعادتها:\n'+s))-1;if(!a[i])return;if(confirm('استبدال محتوى المحرر بهذه النسخة؟')){ed.innerHTML=a[i].html;nm.value=a[i].name;status('نسخة مستعادة — احفظها')}};
+window.restoreDraft=function(){let d=read(D,null);if(!d){notify('لا توجد مسودة تلقائية');return}if(confirm('استعادة المسودة التلقائية؟')){ed.innerHTML=d.html;nm.value=d.name||nm.value;window.id=d.id||null;notify('تمت استعادة المسودة؛ احفظها')}};
+window.insertQuickTemplate=function(t){let a={report:'<h1>عنوان التقرير</h1><p>التاريخ: '+new Date().toLocaleDateString('ar')+'</p><h2>الملخص</h2><p>...</p><h2>المقدمة</h2><p>...</p><h2>النتائج</h2><p>...</p><h2>التوصيات</h2><p>...</p>',letter:'<h2 style="text-align:center">بسم الله الرحمن الرحيم</h2><p>التاريخ: '+new Date().toLocaleDateString('ar')+'</p><p>إلى السيد/ ............</p><p>الموضوع: ............</p><p>تحية طيبة وبعد،</p><p>نص الخطاب...</p><p>وتفضلوا بقبول الاحترام.</p><p>الاسم: ............</p>',cv:'<h1 style="text-align:center">السيرة الذاتية</h1><h2>المعلومات الشخصية</h2><p>الاسم: </p><p>الهاتف: </p><p>البريد الإلكتروني: </p><h2>الملخص المهني</h2><p>...</p><h2>المؤهلات العلمية</h2><p>...</p><h2>الخبرات العملية</h2><p>...</p><h2>المهارات</h2><p>...</p>'};ed.focus();document.execCommand('insertHTML',false,a[t]);notify('أدرج القالب؛ أكمل بياناتك واحفظ المستند')};
+window.duplicateDocument=function(){let title=prompt('اسم النسخة الجديدة',nm.value+' - نسخة');if(!title)return;nm.value=title;window.id=null;window.saveDoc();};
+let last='';
+function draft(){try{let d={id:window.id||null,name:nm.value,html:ed.innerHTML,time:Date.now()};localStorage.setItem(D,JSON.stringify(d));last=d.html;status('مسودة محفوظة تلقائياً')}catch(x){status('تعذر الحفظ التلقائي: مساحة التخزين ممتلئة')}}
+ed.addEventListener('input',()=>{status('تعديلات غير محفوظة');clearTimeout(window.alwardDraftTimer);window.alwardDraftTimer=setTimeout(draft,1500)});
+setInterval(()=>{if(ed.innerHTML!==last)draft()},12000);
+document.addEventListener('keydown',ev=>{let k=ev.key.toLowerCase();if((ev.ctrlKey||ev.metaKey)&&k==='s'){ev.preventDefault();window.saveDoc()}if((ev.ctrlKey||ev.metaKey)&&k==='f'){ev.preventDefault();document.querySelector('[data-pane="review"]').click();document.getElementById('findText').focus()}});
+const prior=window.saveDoc;
+window.saveDoc=function(){
+let arr=read('alward_docs',[]),key=window.id||null,old=arr.find(x=>x.id===key);
+if(old&&old.encrypted){if(!confirm('هذا المستند كان محمياً. حفظه سيزيل كلمة المرور عن النسخة الحالية. هل تريد المتابعة؟'))return;arr=arr.filter(x=>x.id!==key);localStorage.setItem('alward_docs',JSON.stringify(arr))}
+snap();if(prior)prior();
+try{localStorage.removeItem(D)}catch(x){}
+};
+window.saveAs=function(){let title=prompt('اسم النسخة الجديدة',nm.value+' - نسخة');if(!title)return;nm.value=title;window.id=null;window.saveDoc()};
+window.removeProtection=function(){let arr=read('alward_docs',[]),d=arr.find(x=>x.id===window.id);if(!d||!d.encrypted){notify('المستند الحالي غير محمي');return}notify('افتح المستند بكلمة المرور أولاً، ثم اضغط حفظ واختر إزالة الحماية.')};
+})();
+</script>
+
+</body></html>';downloadText(html,(n.value||'document')+'.html','text/html;charset=utf-8')};
  window.saveAs=function(){let v=prompt('اسم النسخة الجديدة',n.value+' - نسخة');if(!v)return;let old=id;id=null;n.value=v;saveDoc();id=old};
  window.saveTemplate=function(){let a=JSON.parse(localStorage.getItem('alward_templates')||'[]');let v=prompt('اسم القالب');if(!v)return;a.push({name:v,html:e.innerHTML});localStorage.setItem('alward_templates',JSON.stringify(a));notify('تم حفظ القالب على الهاتف')};
  window.openTemplates=function(){let a=JSON.parse(localStorage.getItem('alward_templates')||'[]');if(!a.length){notify('لا توجد قوالب محفوظة');return}let opts=a.map((x,i)=>(i+1)+'. '+x.name).join('\n');let n=Number(prompt('اختر رقم القالب:\n'+opts))-1;if(a[n]){e.innerHTML=a[n].html;id=null;notify('تم فتح القالب')}};
