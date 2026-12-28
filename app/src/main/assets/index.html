@@ -1,22 +1,84 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الورود المجاني</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#172337;font-family:Arial,Tahoma,sans-serif}header{background:#173b68;color:white;padding:16px;font-size:20px;font-weight:bold}.bar,.tools{display:flex;gap:7px;flex-wrap:wrap;padding:10px;background:white}button,select,input{padding:10px;border:1px solid #dce3ec;border-radius:8px;background:white;font-size:15px}button.primary{background:#173b68;color:white}#name{display:block;width:95%;margin:12px auto}.paper{background:white;max-width:850px;min-height:70vh;margin:12px auto;padding:24px;box-shadow:0 2px 10px #0001}#editor{min-height:65vh;outline:none;line-height:1.9;font-size:17px}#library{display:none;padding:12px}.doc{background:white;padding:12px;margin:8px;border:1px solid #ddd;border-radius:8px}footer{text-align:center;color:#667;padding:12px}@media print{header,.bar,.tools,#name,footer{display:none}.paper{box-shadow:none}}
-</style></head><body><header>✎ الورود المجاني <small>محرر مستندات عربي يعمل دون إنترنت</small></header>
-<div class="bar"><button class="primary" onclick="newDoc()">جديد</button><button onclick="saveDoc()">حفظ</button><button onclick="library()">ملفاتي</button><button onclick="exportTxt()">تصدير TXT</button><button onclick="print()">طباعة / PDF</button></div>
-<input id="name" value="مستندي الجديد" aria-label="اسم المستند"><div class="tools">
-<button onclick="cmd('bold')"><b>عريض</b></button><button onclick="cmd('italic')"><i>مائل</i></button><button onclick="cmd('underline')"><u>تحته خط</u></button>
-<button onclick="cmd('justifyRight')">يمين</button><button onclick="cmd('justifyCenter')">وسط</button><button onclick="cmd('justifyLeft')">يسار</button>
-<button onclick="cmd('insertUnorderedList')">قائمة</button><button onclick="table()">جدول</button><button onclick="dateNow()">التاريخ</button><select onchange="size(this.value)"><option value="3">عادي</option><option value="4">كبير</option><option value="5">أكبر</option></select>
-</div><main id="work"><div class="paper"><div id="editor" contenteditable="true" spellcheck="true"><h2>مرحباً بك في الورود المجاني</h2><p>ابدأ الكتابة هنا...</p></div></div></main>
-<section id="library"><h3>مستنداتي</h3><div id="docs"></div><button onclick="back()">عودة</button></section><footer>الإصدار 1.0.0 — تُحفظ الملفات محلياً على الجهاز</footer>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#172c4d"><title>الورود المجاني</title>
+<style>
+:root{--navy:#172c4d;--blue:#315b91;--gold:#d6a84f;--bg:#edf1f6;--line:#dce3ed;--ink:#243247;--muted:#778397}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+.top{background:linear-gradient(120deg,#172c4d,#294e79);color:#fff;padding:13px 15px 11px;box-shadow:0 3px 12px #14264026}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:#ffffff1c;display:grid;place-items:center;font-size:23px;color:#f0c979}
+.brand h1{font-size:18px;margin:0}.brand small{display:block;color:#d3deeb;font-size:11px;margin-top:3px}
+.actions{display:flex;gap:7px;margin-top:12px;overflow-x:auto;padding-bottom:2px}.actions button{white-space:nowrap;background:#ffffff16;color:#fff;border:1px solid #ffffff30}
+button,select,input{font:inherit}button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 11px;border-radius:10px;font-size:13px;cursor:pointer}
+button:active{transform:scale(.98)}button.primary{background:var(--gold);color:#172c4d;border-color:var(--gold);font-weight:bold}
+.toolbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:9px 10px;box-shadow:0 3px 9px #1426400a}
+.toolrow{display:flex;gap:6px;overflow-x:auto;align-items:center}.toolrow+.toolrow{margin-top:7px}.toolrow button{min-width:38px;padding:8px 10px}.toolrow select{border:1px solid var(--line);border-radius:9px;background:#fff;padding:8px;font-size:13px}
+#name{display:block;width:calc(100% - 24px);margin:12px auto 7px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:15px;color:var(--navy);font-weight:bold}
+.hint{font-size:11px;color:var(--muted);padding:0 14px 8px}
+.paper{background:#fff;width:calc(100% - 20px);max-width:850px;min-height:68vh;margin:8px auto 24px;padding:25px 20px;box-shadow:0 4px 18px #172c4d12;border:1px solid #e7ebf1;border-radius:3px}
+#editor{min-height:62vh;outline:none;line-height:1.95;font-size:17px;overflow-wrap:anywhere}
+#editor:focus{outline:none}#editor img{max-width:100%;height:auto;display:inline-block;vertical-align:middle;border-radius:3px}#editor table{max-width:100%;border-collapse:collapse;width:100%;margin:12px 0}#editor td,#editor th{border:1px solid #9aa7b8;padding:7px;min-width:40px}#editor blockquote{border-right:3px solid var(--gold);margin:12px 0;padding:5px 12px;color:#53647a;background:#f8f9fb}
+#library{display:none;padding:12px}.doc{display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:12px}.doc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172c4d;color:white;padding:10px 15px;border-radius:22px;font-size:12px;z-index:20;box-shadow:0 4px 16px #0003;display:none;max-width:90%;text-align:center}
+@media(min-width:700px){.paper{padding:40px 55px}.toolbar{padding-inline:calc((100% - 850px)/2)}}
+@media print{.top,.toolbar,#name,.hint,footer{display:none!important}body{background:#fff}.paper{width:100%;margin:0;padding:0;box-shadow:none;border:0}#editor{min-height:0}}
+</style></head>
+<body>
+<header class="top"><div class="brand"><div class="logo">✎</div><div><h1>الورود المجاني</h1><small>محرر مستنداتك العربية</small></div></div>
+<div class="actions"><button class="primary" onclick="newDoc()">＋ مستند جديد</button><button onclick="saveDoc()">حفظ المستند</button><button onclick="library()">مستنداتي</button><button onclick="exportTxt()">تصدير نص</button><button onclick="window.print()">طباعة / PDF</button></div></header>
+<div id="work">
+<div class="toolbar">
+<div class="toolrow"><button title="تراجع" onclick="cmd('undo')">↶</button><button title="إعادة" onclick="cmd('redo')">↷</button><select onchange="formatBlock(this.value);this.selectedIndex=0"><option value="">نمط الفقرة</option><option value="p">فقرة عادية</option><option value="h1">عنوان رئيسي</option><option value="h2">عنوان فرعي</option><option value="h3">عنوان صغير</option><option value="blockquote">اقتباس</option></select><select onchange="size(this.value);this.selectedIndex=0"><option value="">حجم الخط</option><option value="2">صغير</option><option value="3">عادي</option><option value="4">كبير</option><option value="5">أكبر</option><option value="6">كبير جداً</option></select></div>
+<div class="toolrow"><button onclick="cmd('bold')"><b>B</b></button><button onclick="cmd('italic')"><i>I</i></button><button onclick="cmd('underline')"><u>U</u></button><button onclick="cmd('strikeThrough')"><s>S</s></button><button onclick="cmd('justifyRight')">يمين</button><button onclick="cmd('justifyCenter')">وسط</button><button onclick="cmd('justifyLeft')">يسار</button><button onclick="cmd('insertUnorderedList')">• قائمة</button><button onclick="cmd('insertOrderedList')">١. قائمة</button></div>
+<div class="toolrow"><button onclick="insertTable()">▦ جدول</button><button onclick="insertDate()">التاريخ</button><button onclick="pasteNotice()">لصق صفحة الويب</button><button onclick="clearFormat()">إزالة التنسيق</button></div>
+</div>
+<input id="name" value="مستندي الجديد" aria-label="اسم المستند">
+<div class="hint">يمكنك الكتابة أو لصق نص من صفحة ويب. إذا كانت الصور ضمن محتوى النسخ فسيحاول المحرر الاحتفاظ بها.</div>
+<main class="paper"><div id="editor" contenteditable="true" spellcheck="true"><h2>مرحباً بك في الورود المجاني</h2><p>ابدأ الكتابة هنا...</p></div></main>
+</div>
+<section id="library"><h3>مستنداتي المحفوظة</h3><div id="docs"></div><button onclick="back()">العودة للمحرر</button></section>
+<footer>الورود المجاني · الإصدار التجريبي المحسّن</footer><div class="toast" id="toast"></div>
 <script>
-const e=document.getElementById('editor'),n=document.getElementById('name');let id=null;
-function cmd(c){e.focus();document.execCommand(c,false,null)}function size(v){e.focus();document.execCommand('fontSize',false,v)}
-function table(){e.focus();document.execCommand('insertHTML',false,'<table border="1" cellpadding="7" style="border-collapse:collapse;width:100%"><tr><td>عنوان</td><td>عنوان</td></tr><tr><td>بيانات</td><td>بيانات</td></tr></table><p></p>')}
-function dateNow(){e.focus();document.execCommand('insertText',false,new Date().toLocaleDateString('ar'))}
+const e=document.getElementById('editor'),n=document.getElementById('name');let id=null,toastTimer;
+function notify(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.style.display='none',2600)}
+function cmd(c){e.focus();document.execCommand(c,false,null)}
+function size(v){e.focus();document.execCommand('fontSize',false,v)}
+function formatBlock(v){if(v){e.focus();document.execCommand('formatBlock',false,v)}}
+function insertTable(){e.focus();document.execCommand('insertHTML',false,'<table><tbody><tr><td>عنوان</td><td>عنوان</td></tr><tr><td>بيانات</td><td>بيانات</td></tr></tbody></table><p><br></p>')}
+function insertDate(){e.focus();document.execCommand('insertText',false,new Date().toLocaleDateString('ar'))}
+function clearFormat(){e.focus();document.execCommand('removeFormat',false,null)}
 function docs(){try{return JSON.parse(localStorage.getItem('alward_docs')||'[]')}catch(x){return []}}
-function saveDoc(){let a=docs(),k=id||String(Date.now()),d={id:k,name:n.value,html:e.innerHTML};let i=a.findIndex(x=>x.id===k);if(i<0)a.unshift(d);else a[i]=d;localStorage.setItem('alward_docs',JSON.stringify(a));id=k;alert('تم الحفظ على الهاتف')}
-function newDoc(){if(e.innerText.trim()&&!confirm('إنشاء مستند جديد؟'))return;id=null;n.value='مستند جديد';e.innerHTML='<p><br></p>';back()}
-function library(){let a=docs();if(e.innerText.trim()){let k=id||String(Date.now()),d={id:k,name:n.value,html:e.innerHTML},i=a.findIndex(x=>x.id===k);if(i<0)a.unshift(d);else a[i]=d;localStorage.setItem('alward_docs',JSON.stringify(a));id=k}document.getElementById('work').style.display='none';document.getElementById('library').style.display='block';let box=document.getElementById('docs');box.innerHTML='';docs().forEach(d=>{let b=document.createElement('button');b.textContent='فتح';b.onclick=()=>{id=d.id;n.value=d.name;e.innerHTML=d.html;back()};let p=document.createElement('div');p.className='doc';p.append(document.createTextNode(d.name+' '),b);box.append(p)})}
+function saveDoc(){let a=docs(),k=id||String(Date.now()),d={id:k,name:n.value,html:e.innerHTML};let i=a.findIndex(x=>x.id===k);if(i<0)a.unshift(d);else a[i]=d;try{localStorage.setItem('alward_docs',JSON.stringify(a));id=k;notify('تم حفظ المستند على الهاتف')}catch(x){notify('مساحة التخزين غير كافية لحفظ المستند والصور')}}
+function newDoc(){if(e.innerText.trim()&&!confirm('إنشاء مستند جديد؟ تأكد من حفظ التعديلات أولاً.'))return;id=null;n.value='مستند جديد';e.innerHTML='<p><br></p>';back()}
+function library(){let a=docs();document.getElementById('work').style.display='none';document.getElementById('library').style.display='block';let box=document.getElementById('docs');box.innerHTML='';a.forEach(d=>{let p=document.createElement('div');p.className='doc';let s=document.createElement('span');s.textContent=d.name;let b=document.createElement('button');b.textContent='فتح';b.onclick=()=>{id=d.id;n.value=d.name;e.innerHTML=d.html;back()};p.append(s,b);box.append(p)})}
 function back(){document.getElementById('work').style.display='block';document.getElementById('library').style.display='none'}
-function exportTxt(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([e.innerText],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=(n.value||'document')+'.txt';a.click();URL.revokeObjectURL(u)}
+function exportTxt(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([e.innerText],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=(n.value||'document')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function pasteNotice(){e.focus();notify('اضغط مطولاً داخل الصفحة ثم اختر لصق؛ سيتم الاحتفاظ بالصور إذا أرسلها المتصفح ضمن النسخ.')}
+function cleanPastedHtml(raw){
+ const doc=new DOMParser().parseFromString(raw,'text/html');
+ doc.querySelectorAll('script,style,link,meta,iframe,object,embed,form,button, input,video,audio,canvas,svg').forEach(x=>x.remove());
+ doc.querySelectorAll('*').forEach(el=>{
+  [...el.attributes].forEach(a=>{let k=a.name.toLowerCase(),v=a.value.trim();if(k.startsWith('on')||k==='contenteditable'||k==='srcdoc'||(k==='href'&&/^javascript:/i.test(v)))el.removeAttribute(a.name)});
+  if(el.tagName==='IMG'){
+   let src=el.getAttribute('src')||el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
+   if(!src){let set=el.getAttribute('srcset');if(set)src=set.split(',')[0].trim().split(/\s+/)[0]}
+   if(src&&(/^(https?:|data:image\/)/i.test(src)))el.setAttribute('src',src);else el.remove();
+   el.removeAttribute('srcset');el.removeAttribute('loading');el.style.maxWidth='100%';el.style.height='auto';
+  }
+ });
+ return doc.body.innerHTML;
+}
+e.addEventListener('paste',function(ev){
+ const cd=ev.clipboardData;if(!cd)return;
+ let html=cd.getData('text/html');
+ if(html){
+  ev.preventDefault();let cleaned=cleanPastedHtml(html);
+  if(!cleaned.trim()){let t=cd.getData('text/plain');document.execCommand('insertText',false,t);return}
+  let sel=window.getSelection();if(!sel||!sel.rangeCount){e.insertAdjacentHTML('beforeend',cleaned)}else{let range=sel.getRangeAt(0);if(!e.contains(range.commonAncestorContainer)){e.focus();range=document.createRange();range.selectNodeContents(e);range.collapse(false)}range.deleteContents();let frag=range.createContextualFragment(cleaned);let last=frag.lastChild;range.insertNode(frag);if(last){range.setStartAfter(last);range.collapse(true);sel.removeAllRanges();sel.addRange(range)}}
+  notify('تم لصق محتوى الصفحة؛ تحقق من ظهور الصور قبل الحفظ.');
+ }
+});
+e.addEventListener('click',ev=>{if(ev.target.tagName==='IMG'){ev.target.style.outline='2px solid #d6a84f';setTimeout(()=>ev.target.style.outline='',700)}});
 </script></body></html>
