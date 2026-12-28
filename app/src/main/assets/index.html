@@ -52,10 +52,63 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
 .modal .buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 @page{size:A4 portrait;margin:var(--paper-margin)}
 @media print{.ribbon,.statusline,.actions,.top,.toolbar,#name,.hint,footer,.modalback{display:none!important}.paper{width:auto;max-width:none;min-height:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0}#editor{min-height:0}#editor .page-break{border:0;margin:0;height:0;break-after:page;page-break-after:always}}
-</style></head>
+</style>
+<style id="mobile-polish">
+:root{--navy:#12305b;--blue:#1768c5;--gold:#e6b85c;--bg:#f3f6fb;--line:#dbe4f0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#edf3fb 0,#f5f7fb 260px)}
+.top{background:linear-gradient(125deg,#0b2450 0%,#1456a0 62%,#1c72bd 100%);padding:15px 16px 13px}
+.brand{gap:12px}.logo{width:46px;height:46px;flex:0 0 46px;border:1px solid #f4d28b88;background:linear-gradient(145deg,#2478d7,#09265a);box-shadow:0 4px 14px #041a3d66;color:#ffe0a0;font-weight:900;font-size:27px}
+.brand h1{font-size:19px;letter-spacing:.1px}.brand small{font-size:11px}
+.actions{gap:8px;margin-top:13px}.actions button{min-height:42px;border-radius:12px}
+.ribbon{position:relative;top:auto;padding:9px 10px 10px;background:#f8faff}
+.tabs{gap:7px;padding-bottom:8px;scrollbar-width:none}.tabs::-webkit-scrollbar,.toolrow::-webkit-scrollbar,.actions::-webkit-scrollbar{display:none}
+.tabs button{min-height:40px;padding:9px 14px;border-radius:12px}
+.pane{border-radius:13px;padding:10px;gap:8px}
+.pane button,.pane select,.pane input{min-height:40px;border-radius:10px}
+.toolbar{position:relative;top:auto;padding:9px 10px;background:#f8faff;box-shadow:none}
+.toolrow{gap:7px;padding-bottom:2px}.toolrow button{min-height:42px;min-width:42px;border-radius:11px}
+.toolrow select{min-height:42px;border-radius:11px}
+.statusline{padding:9px 14px;background:#fff;margin:0 10px;border-radius:12px;box-shadow:0 2px 10px #19365a0a}
+#name{width:calc(100% - 20px);min-height:48px;margin:12px auto 8px;border-radius:13px;padding:12px 14px}
+.hint{font-size:12px;padding:0 15px 8px}
+.paper{width:calc(100% - 16px);max-width:850px;min-height:64vh;margin:8px auto 18px;padding:22px 17px;border-radius:14px;box-shadow:0 8px 26px #18365b12}
+#editor{min-height:60vh;font-size:17px;line-height:2;overflow-wrap:anywhere;word-break:normal}
+#editor table{display:block;overflow-x:auto;white-space:normal}
+#editor td,#editor th{min-width:76px}
+#mobileDock{position:fixed;z-index:40;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;gap:5px;padding:7px;background:#102d59f5;border:1px solid #ffffff25;border-radius:18px;box-shadow:0 8px 26px #071c3e55;backdrop-filter:blur(14px)}
+#mobileDock button{flex:1;min-width:0;min-height:48px;padding:5px 3px;border:0;border-radius:12px;background:transparent;color:#fff;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#mobileDock button span{font-size:18px;line-height:1.1}
+#mobileDock button.primary{background:linear-gradient(135deg,#f2d18b,#dba747);color:#102d59}
+#mobileDock button:active{background:#ffffff22}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom));border-radius:14px}
+.modal{border-radius:18px}
+@media(max-width:560px){
+ .top{padding:12px 13px 10px}.brand h1{font-size:17px}
+ .actions{margin-top:10px}.actions button{padding:8px 10px;font-size:12px;min-height:40px}
+ .tabs button{font-size:12px;padding:8px 12px}
+ .pane{display:none}.pane.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pane button,.pane select{width:100%;min-width:0;max-width:none}
+ .pane label{min-height:38px;flex-wrap:wrap}
+ .pane input.wide{width:100%;min-width:0}
+ .statusline{font-size:10px;gap:8px;justify-content:space-between}
+ .paper{padding:18px 13px}
+ #editor{font-size:16px}
+}
+@media(min-width:700px){body{padding-bottom:20px}#mobileDock{display:none}.ribbon{position:sticky;top:0}}
+@media print{body{padding-bottom:0!important}#mobileDock{display:none!important}}
+</style>
+</head>
 <body>
-<header class="top"><div class="brand"><div class="logo">✎</div><div><h1>الورود المجاني</h1><small>محرر مستنداتك العربية</small></div></div>
+<header class="top"><div class="brand"><div class="logo" aria-hidden="true">و</div><div><h1>الورود المجاني</h1><small>محرر مستنداتك العربية</small></div></div>
 <div class="actions"><button class="primary" onclick="newDoc()">＋ مستند جديد</button><button onclick="saveDoc()">حفظ المستند</button><button onclick="library()">مستنداتي</button><button onclick="exportTxt()">تصدير نص</button><button onclick="window.print()">طباعة / PDF</button></div></header>
+<nav id="mobileDock" aria-label="أدوات سريعة">
+<button onclick="newDoc()" class="primary"><span>＋</span>جديد</button>
+<button onclick="saveDoc()"><span>▣</span>حفظ</button>
+<button onclick="cmd('undo')"><span>↶</span>تراجع</button>
+<button onclick="cmd('redo')"><span>↷</span>إعادة</button>
+<button onclick="library()"><span>▤</span>ملفاتي</button>
+</nav>
 
 <div class="ribbon" id="ribbon">
  <div class="tabs">
