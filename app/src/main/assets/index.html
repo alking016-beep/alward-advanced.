@@ -32,7 +32,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
 <div class="toolbar">
 <div class="toolrow"><button title="تراجع" onclick="cmd('undo')">↶</button><button title="إعادة" onclick="cmd('redo')">↷</button><select onchange="formatBlock(this.value);this.selectedIndex=0"><option value="">نمط الفقرة</option><option value="p">فقرة عادية</option><option value="h1">عنوان رئيسي</option><option value="h2">عنوان فرعي</option><option value="h3">عنوان صغير</option><option value="blockquote">اقتباس</option></select><select onchange="size(this.value);this.selectedIndex=0"><option value="">حجم الخط</option><option value="2">صغير</option><option value="3">عادي</option><option value="4">كبير</option><option value="5">أكبر</option><option value="6">كبير جداً</option></select></div>
 <div class="toolrow"><button onclick="cmd('bold')"><b>B</b></button><button onclick="cmd('italic')"><i>I</i></button><button onclick="cmd('underline')"><u>U</u></button><button onclick="cmd('strikeThrough')"><s>S</s></button><button onclick="cmd('justifyRight')">يمين</button><button onclick="cmd('justifyCenter')">وسط</button><button onclick="cmd('justifyLeft')">يسار</button><button onclick="cmd('insertUnorderedList')">• قائمة</button><button onclick="cmd('insertOrderedList')">١. قائمة</button></div>
-<div class="toolrow"><button onclick="insertTable()">▦ جدول</button><button onclick="insertDate()">التاريخ</button><button onclick="pasteNotice()">لصق صفحة الويب</button><button onclick="clearFormat()">إزالة التنسيق</button></div>
+<div class="toolrow"><button onclick="insertTable()">▦ جدول</button><button onclick="insertDate()">التاريخ</button><button onclick="pasteNotice()">لصق صفحة الويب</button><button onclick="copySelectedImage()">نسخ الصورة المحددة</button><button onclick="clearFormat()">إزالة التنسيق</button></div>
 </div>
 <input id="name" value="مستندي الجديد" aria-label="اسم المستند">
 <div class="hint">يمكنك الكتابة أو لصق نص من صفحة ويب. إذا كانت الصور ضمن محتوى النسخ فسيحاول المحرر الاحتفاظ بها.</div>
@@ -56,6 +56,9 @@ function library(){let a=docs();document.getElementById('work').style.display='n
 function back(){document.getElementById('work').style.display='block';document.getElementById('library').style.display='none'}
 function exportTxt(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([e.innerText],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=(n.value||'document')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function pasteNotice(){e.focus();notify('اضغط مطولاً داخل الصفحة ثم اختر لصق؛ سيتم الاحتفاظ بالصور إذا أرسلها المتصفح ضمن النسخ.')}
+
+function copySelectedImage(){let s=window.getSelection(),node=s&&s.anchorNode;let img=node?(node.nodeType===1?(node.closest&&node.closest('img')):node.parentElement?.closest('img')):null;if(!img){notify('حدد الصورة أولاً بالضغط عليها، ثم اختر نسخ الصورة المحددة.');return}if(window.AndroidBridge&&AndroidBridge.copyImage){AndroidBridge.copyImage(img.currentSrc||img.src)}else{notify('ميزة نسخ الصور تحتاج إصدار التطبيق المحدّث.')}}
+let pressTimer;e.addEventListener('touchstart',ev=>{if(ev.target.tagName==='IMG'){pressTimer=setTimeout(()=>{let r=document.createRange();r.selectNode(ev.target);let s=window.getSelection();s.removeAllRanges();s.addRange(r);notify('تم تحديد الصورة؛ اضغط «نسخ الصورة المحددة».')},550)}},{passive:true});e.addEventListener('touchend',()=>clearTimeout(pressTimer));e.addEventListener('touchmove',()=>clearTimeout(pressTimer));
 function cleanPastedHtml(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html');
  doc.querySelectorAll('script,style,link,meta,iframe,object,embed,form,button, input,video,audio,canvas,svg').forEach(x=>x.remove());
