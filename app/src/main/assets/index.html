@@ -190,14 +190,21 @@ function copySelectedImage(){let s=window.getSelection(),node=s&&s.anchorNode;le
 let pressTimer;e.addEventListener('touchstart',ev=>{if(ev.target.tagName==='IMG'){pressTimer=setTimeout(()=>{let r=document.createRange();r.selectNode(ev.target);let s=window.getSelection();s.removeAllRanges();s.addRange(r);notify('تم تحديد الصورة؛ اضغط «نسخ الصورة المحددة».')},550)}},{passive:true});e.addEventListener('touchend',()=>clearTimeout(pressTimer));e.addEventListener('touchmove',()=>clearTimeout(pressTimer));
 function cleanPastedHtml(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html');
- doc.querySelectorAll('script,style,link,meta,iframe,object,embed,form,button, input,video,audio,canvas,svg').forEach(x=>x.remove());
+ doc.querySelectorAll('script,style,link,meta,iframe,object,embed,form,button,input,video,audio,canvas,svg,template,noscript').forEach(x=>x.remove());
+ const allowedStyles=['color','background-color','font-weight','font-style','text-decoration','text-align','direction','vertical-align','white-space'];
  doc.querySelectorAll('*').forEach(el=>{
-  [...el.attributes].forEach(a=>{let k=a.name.toLowerCase(),v=a.value.trim();if(k.startsWith('on')||k==='contenteditable'||k==='srcdoc'||(k==='href'&&/^javascript:/i.test(v)))el.removeAttribute(a.name)});
+  [...el.attributes].forEach(a=>{
+   const k=a.name.toLowerCase(),v=a.value.trim();
+   if(k==='style'){
+    const safe=[];a.value.split(';').forEach(rule=>{const p=rule.indexOf(':');if(p<1)return;const prop=rule.slice(0,p).trim().toLowerCase(),val=rule.slice(p+1).trim();if(!allowedStyles.includes(prop)||/url\s*\(|expression|javascript|!important|position|transform|fixed|absolute/i.test(val))return;if(prop==='color'||prop==='background-color'){if(!/^#[0-9a-f]{3,8}$/i.test(val)&&!/^rgba?\([\d\s.,%]+\)$/i.test(val)&&!/^hsla?\([\d\s.,%deg-]+\)$/i.test(val)&&!/^transparent$/i.test(val)&&!/^black|white|red|blue|green|gray|grey|navy|maroon|purple|orange$/i.test(val))return}if(prop==='font-weight'&&!/^(normal|bold|[1-9]00)$/i.test(val))return;if(prop==='font-style'&&!/^(normal|italic|oblique)$/i.test(val))return;if(prop==='text-align'&&!/^(left|right|center|justify|start|end)$/i.test(val))return;if(prop==='direction'&&!/^(ltr|rtl)$/i.test(val))return;if(prop==='white-space'&&!/^(normal|pre-wrap|pre-line)$/i.test(val))return;if(prop==='vertical-align'&&!/^(baseline|middle|top|bottom|sub|super)$/i.test(val))return;if(prop==='text-decoration'&&!/^(none|underline|line-through|overline)$/i.test(val))return;safe.push(prop+':'+val)});el.removeAttribute('style');if(safe.length)el.setAttribute('style',safe.join(';'));
+   }else if(k==='class'||k==='id'||k==='contenteditable'||k==='srcdoc'||k.startsWith('on')){el.removeAttribute(a.name)}
+   else if(k==='href'&&/^javascript:/i.test(v)){el.removeAttribute(a.name)}
+   else if(!['href','src','alt','title','colspan','rowspan','scope','dir','lang'].includes(k)){el.removeAttribute(a.name)}
+  });
   if(el.tagName==='IMG'){
    let src=el.getAttribute('src')||el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');
-   if(!src){let set=el.getAttribute('srcset');if(set)src=set.split(',')[0].trim().split(/\s+/)[0]}
-   if(src&&(/^(https?:|data:image\/)/i.test(src)))el.setAttribute('src',src);else el.remove();
-   el.removeAttribute('srcset');el.removeAttribute('loading');el.style.maxWidth='100%';el.style.height='auto';
+   if(!src){const set=el.getAttribute('srcset');if(set)src=set.split(',')[0].trim().split(/\s+/)[0]}
+   if(src&&(/^(https?:\/\/|data:image\/)/i.test(src))){el.setAttribute('src',src);el.setAttribute('alt',el.getAttribute('alt')||'صورة من صفحة الويب');el.removeAttribute('width');el.removeAttribute('height')}else{el.remove()}
   }
  });
  return doc.body.innerHTML;
