@@ -57,7 +57,7 @@ class MainActivity : Activity() {
                 val response = try {
                     val uri = URI(sharedUrl)
                     val host = uri.host?.lowercase()
-                    if (uri.scheme != "https" || (host != "chatgpt.com" && host != "chat.openai.com") || !uri.path.orEmpty().startsWith("/share/")) throw IllegalArgumentException("الرابط غير صحيح. استخدم رابط مشاركة عام من ChatGPT.")
+                    if (uri.scheme != "https" || (host != "chatgpt.com" && host != "chat.openai.com") || !(uri.path.orEmpty().startsWith("/share/") || uri.path.orEmpty().startsWith("/s/"))) throw IllegalArgumentException("الرابط غير صحيح. استخدم رابط مشاركة عام من ChatGPT.")
                     val doc = Jsoup.connect(sharedUrl).userAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36").timeout(25000).maxBodySize(8 * 1024 * 1024).followRedirects(true).get()
                     val content = (doc.select("main").first() ?: doc.select("article").first() ?: doc.body()).clone()
                     content.select("script,style,link,meta,nav,header,footer,button,input,textarea,form,iframe,svg,canvas,noscript").remove()
