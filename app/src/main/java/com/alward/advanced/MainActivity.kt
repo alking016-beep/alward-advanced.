@@ -53,38 +53,9 @@ class MainActivity : Activity() {
     inner class ImageClipboardBridge(private val context: Context) {
         @JavascriptInterface
         fun importSharedConversation(sharedUrl: String) {
-            worker.execute {
-                val response = try {
-                    val uri = URI(sharedUrl)
-                    val host = uri.host?.lowercase()
-                    if (uri.scheme != "https" || (host != "chatgpt.com" && host != "chat.openai.com") || !(uri.path.orEmpty().startsWith("/share/") || uri.path.orEmpty().startsWith("/s/"))) throw IllegalArgumentException("الرابط غير صحيح. استخدم رابط مشاركة عام من ChatGPT.")
-                    val doc = Jsoup.connect(sharedUrl).userAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36").timeout(25000).maxBodySize(8 * 1024 * 1024).followRedirects(true).get()
-                    val content = (doc.select("main").first() ?: doc.select("article").first() ?: doc.body()).clone()
-                    content.select("script,style,link,meta,nav,header,footer,button,input,textarea,form,iframe,svg,canvas,noscript").remove()
-                    content.select("[hidden],[aria-hidden=true]").remove()
-                    content.select("*").forEach { el ->
-                        val attrs = el.attributes().asList().map { it.key }
-                        attrs.forEach { key ->
-                            val k = key.lowercase()
-                            if (k.startsWith("on") || k == "class" || k == "id" || k == "style" || k == "srcset" || k == "srcdoc") el.removeAttr(key)
-                        }
-                        if (el.tagName() == "img") {
-                            val src = el.absUrl("src").ifBlank { el.absUrl("data-src") }
-                            if (src.startsWith("https://")) { el.attr("src", src); el.attr("alt", el.attr("alt").ifBlank { "صورة من محادثة ChatGPT" }); el.attr("style", "max-width:100%;height:auto;display:block;margin:12px auto") } else el.remove()
-                        }
-                        if (el.tagName() == "a") { val href = el.absUrl("href"); if (href.startsWith("https://")) el.attr("href", href) else el.unwrap() }
-                    }
-                    val title = doc.title().ifBlank { "محادثة ChatGPT" }.take(180)
-                    val bodyHtml = content.html()
-                    val visibleText = content.text().trim()
-                    if (visibleText.length < 20 && content.select("img").isEmpty()) throw IllegalStateException("تعذر استخراج محتوى المحادثة. قد تتطلب صفحة المشاركة تحميل JavaScript أو قد لا تكون متاحة للعامة.")
-                    val safeTitle = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                    JSONObject().put("ok", true).put("title", title).put("html", "<h1>$safeTitle</h1>$bodyHtml").toString()
-                } catch (ex: Exception) { JSONObject().put("ok", false).put("error", ex.message ?: "تعذر استيراد رابط المحادثة").toString() }
-                val quoted = JSONObject.quote(response)
-                Handler(Looper.getMainLooper()).post { editor.evaluateJavascript("window.onSharedConversationImported && window.onSharedConversationImported($quoted)", null) }
-            }
+            Handler(Looper.getMainLooper()).post { startSharedConversationImport(sharedUrl) }
         }
+
         @JavascriptInterface
         fun copyImage(source: String) {
             worker.execute {
@@ -102,18 +73,95 @@ class MainActivity : Activity() {
                     val clip = ClipData.newUri(contentResolver, "صورة من الورود المجاني", uri)
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(clip)
-                    Handler(Looper.getMainLooper()).post {
-                        Toast.makeText(context, "تم نسخ الصورة إلى الحافظة؛ يمكنك لصقها في تطبيق آخر", Toast.LENGTH_LONG).show()
-                    }
+                    Handler(Looper.getMainLooper()).post { Toast.makeText(context, "تم نسخ الصورة إلى الحافظة؛ يمكنك لصقها في تطبيق آخر", Toast.LENGTH_LONG).show() }
                 } catch (ex: Exception) {
-                    Handler(Looper.getMainLooper()).post {
-                        Toast.makeText(context, "تعذر نسخ الصورة. تأكد من اتصال الإنترنت وأن الصورة متاحة.", Toast.LENGTH_LONG).show()
-                    }
+                    Handler(Looper.getMainLooper()).post { Toast.makeText(context, "تعذر نسخ الصورة. تأكد من اتصال الإنترنت وأن الصورة متاحة.", Toast.LENGTH_LONG).show() }
                 }
             }
         }
     }
 
+    @Suppress("SetJavaScriptEnabled")
+    private fun startSharedConversationImport(sharedUrl: String) {
+        val uri = try { URI(sharedUrl) } catch (_: Exception) { null }
+        val host = uri?.host?.lowercase()
+        val path = uri?.path.orEmpty()
+        if (uri?.scheme != "https" || (host != "chatgpt.com" && host != "chat.openai.com") || !(path.startsWith("/share/") || path.startsWith("/s/"))) {
+            editor.evaluateJavascript("window.onSharedConversationImported && window.onSharedConversationImported(" + JSONObject.quote(JSONObject().put("ok", false).put("error", "الرابط غير صحيح. استخدم رابط مشاركة عام من ChatGPT.").toString()) + ")", null)
+            return
+        }
+        Toast.makeText(this, "جارٍ فتح المشاركة وقراءة المحادثة...", Toast.LENGTH_SHORT).show()
+        val container = android.widget.FrameLayout(this)
+        val loader = WebView(this)
+        loader.settings.javaScriptEnabled = true
+        loader.settings.domStorageEnabled = true
+        loader.settings.loadsImagesAutomatically = true
+        loader.settings.blockNetworkImage = false
+        loader.settings.allowContentAccess = true
+        loader.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        loader.webChromeClient = WebChromeClient()
+        container.addView(loader, android.widget.FrameLayout.LayoutParams(1, 1))
+        val root = editor.parent as? android.view.ViewGroup
+        if (root != null) root.addView(container, android.view.ViewGroup.LayoutParams(1, 1))
+        var finished = false
+        fun finishImport(payload: String) {
+            if (finished) return
+            finished = true
+            try { loader.stopLoading(); loader.destroy() } catch (_: Exception) {}
+            try { root?.removeView(container) } catch (_: Exception) {}
+            editor.evaluateJavascript("window.onSharedConversationImported && window.onSharedConversationImported(" + JSONObject.quote(payload) + ")", null)
+        }
+        val timeout = Handler(Looper.getMainLooper())
+        timeout.postDelayed({
+            finishImport(JSONObject().put("ok", false).put("error", "انتهت مهلة تحميل صفحة المشاركة. تحقق من اتصال الإنترنت، ثم حاول مرة أخرى.").toString())
+        }, 45000)
+        loader.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                if (finished) return
+                val js = "(function(){var m=document.querySelector(\"main\")||document.querySelector(\"article\")||document.body;return JSON.stringify({title:document.title||\"محادثة ChatGPT\",html:m?m.innerHTML:document.body.innerHTML,text:m?(m.innerText||m.textContent||\"\"):(document.body.innerText||\"\")});})()"
+                view.evaluateJavascript(js) { raw ->
+                    if (finished) return@evaluateJavascript
+                    try {
+                        val decoded = org.json.JSONTokener(raw ?: "null").nextValue() as? String
+                        val page = if (decoded != null) JSONObject(decoded) else JSONObject()
+                        val html = page.optString("html")
+                        val text = page.optString("text").trim()
+                        if (text.length < 20 && !html.contains("<img", true)) {
+                            finishImport(JSONObject().put("ok", false).put("error", "تم فتح الرابط، لكن لم يظهر محتوى المحادثة في الصفحة. قد تكون المشاركة غير متاحة أو لم يكتمل تحميلها.").toString())
+                            return@evaluateJavascript
+                        }
+                        worker.execute {
+                            val result = try {
+                                val doc = Jsoup.parseBodyFragment(html, sharedUrl)
+                                val content = doc.body()
+                                content.select("script,style,link,meta,nav,header,footer,button,input,textarea,form,iframe,svg,canvas,noscript").remove()
+                                content.select("[hidden],[aria-hidden=true]").remove()
+                                content.select("*").forEach { el ->
+                                    val attrs = el.attributes().asList().map { it.key }
+                                    attrs.forEach { key ->
+                                        val k = key.lowercase()
+                                        if (k.startsWith("on") || k == "class" || k == "id" || k == "srcset" || k == "srcdoc") el.removeAttr(key)
+                                    }
+                                    if (el.tagName() == "img") {
+                                        val src = el.absUrl("src").ifBlank { el.absUrl("data-src") }.ifBlank { el.absUrl("data-original") }
+                                        if (src.startsWith("https://")) { el.attr("src", src); el.attr("alt", el.attr("alt").ifBlank { "صورة من محادثة ChatGPT" }); el.attr("style", "max-width:100%;height:auto;display:block;margin:12px auto") } else el.remove()
+                                    }
+                                    if (el.tagName() == "a") { val href = el.absUrl("href"); if (href.startsWith("https://")) el.attr("href", href) else el.unwrap() }
+                                }
+                                val title = page.optString("title").ifBlank { "محادثة ChatGPT" }.take(180)
+                                val safeTitle = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                                JSONObject().put("ok", true).put("title", title).put("html", "<h1>$safeTitle</h1>" + content.html()).toString()
+                            } catch (ex: Exception) { JSONObject().put("ok", false).put("error", ex.message ?: "تعذر تجهيز محتوى المحادثة").toString() }
+                            runOnUiThread { timeout.removeCallbacksAndMessages(null); finishImport(result) }
+                        }
+                    } catch (ex: Exception) {
+                        finishImport(JSONObject().put("ok", false).put("error", "تعذر قراءة محتوى صفحة المشاركة بعد تحميلها.").toString())
+                    }
+                }
+            }
+        }
+        loader.loadUrl(sharedUrl)
+    }
     override fun onDestroy() {
         worker.shutdown()
         editor.destroy()
