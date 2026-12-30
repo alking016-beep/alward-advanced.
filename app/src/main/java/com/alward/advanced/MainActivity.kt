@@ -27,6 +27,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var editor: WebView
+    private lateinit var rootLayout: android.widget.FrameLayout
     private val worker = Executors.newSingleThreadExecutor()
 
     @Suppress("SetJavaScriptEnabled")
@@ -46,7 +47,9 @@ class MainActivity : Activity() {
         editor.addJavascriptInterface(ImageClipboardBridge(this), "AndroidBridge")
         editor.webViewClient = WebViewClient()
         editor.webChromeClient = WebChromeClient()
-        setContentView(editor)
+        rootLayout = android.widget.FrameLayout(this)
+        rootLayout.addView(editor, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(rootLayout)
         editor.loadUrl("file:///android_asset/index.html")
     }
 
@@ -101,8 +104,8 @@ class MainActivity : Activity() {
         loader.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         loader.webChromeClient = WebChromeClient()
         container.addView(loader, android.widget.FrameLayout.LayoutParams(1, 1))
-        val root = editor.parent as? android.view.ViewGroup
-        if (root != null) root.addView(container, android.view.ViewGroup.LayoutParams(1, 1))
+        val root = rootLayout
+        root.addView(container, android.view.ViewGroup.LayoutParams(2, 2))
         var finished = false
         fun finishImport(payload: String) {
             if (finished) return
@@ -118,49 +121,58 @@ class MainActivity : Activity() {
         loader.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (finished) return
-                val js = "(function(){var m=document.querySelector(\"main\")||document.querySelector(\"article\")||document.body;return JSON.stringify({title:document.title||\"محادثة ChatGPT\",html:m?m.innerHTML:document.body.innerHTML,text:m?(m.innerText||m.textContent||\"\"):(document.body.innerText||\"\")});})()"
-                view.evaluateJavascript(js) { raw ->
-                    if (finished) return@evaluateJavascript
-                    try {
-                        val decoded = org.json.JSONTokener(raw ?: "null").nextValue() as? String
-                        val page = if (decoded != null) JSONObject(decoded) else JSONObject()
-                        val html = page.optString("html")
-                        val text = page.optString("text").trim()
-                        if (text.length < 20 && !html.contains("<img", true)) {
-                            finishImport(JSONObject().put("ok", false).put("error", "تم فتح الرابط، لكن لم يظهر محتوى المحادثة في الصفحة. قد تكون المشاركة غير متاحة أو لم يكتمل تحميلها.").toString())
-                            return@evaluateJavascript
-                        }
-                        worker.execute {
-                            val result = try {
-                                val doc = Jsoup.parseBodyFragment(html, sharedUrl)
-                                val content = doc.body()
-                                content.select("script,style,link,meta,nav,header,footer,button,input,textarea,form,iframe,svg,canvas,noscript").remove()
-                                content.select("[hidden],[aria-hidden=true]").remove()
-                                content.select("*").forEach { el ->
-                                    val attrs = el.attributes().asList().map { it.key }
-                                    attrs.forEach { key ->
-                                        val k = key.lowercase()
-                                        if (k.startsWith("on") || k == "class" || k == "id" || k == "srcset" || k == "srcdoc") el.removeAttr(key)
+                val js = "(function(){var body=document.body;var turns=document.querySelectorAll('[data-message-author-role],article,[data-testid*=conversation-turn]');var text=(body&&(body.innerText||body.textContent)||'').trim();var html=(document.querySelector('main')||body).innerHTML;return JSON.stringify({title:document.title||'محادثة ChatGPT',html:html,text:text,turns:turns.length});})()"
+                var attempts = 0
+                fun poll() {
+                    if (finished) return
+                    view.evaluateJavascript(js) { raw ->
+                        if (finished) return@evaluateJavascript
+                        try {
+                            val decoded = org.json.JSONTokener(raw ?: "null").nextValue() as? String
+                            val page = if (decoded != null) JSONObject(decoded) else JSONObject()
+                            val html = page.optString("html")
+                            val text = page.optString("text").trim()
+                            attempts++
+                            if (text.length < 100 && attempts < 25) {
+                                Handler(Looper.getMainLooper()).postDelayed({ poll() }, 1000)
+                                return@evaluateJavascript
+                            }
+                            if (text.length < 40 && !html.contains("<img", true)) {
+                                finishImport(JSONObject().put("ok", false).put("error", "وصلنا إلى صفحة المشاركة، لكن لم تظهر الرسائل داخلها. افتح الرابط في متصفح الهاتف وتأكد أن المحادثة تظهر كاملة دون تسجيل دخول، ثم أعد المحاولة.").toString())
+                                return@evaluateJavascript
+                            }
+                            worker.execute {
+                                val result = try {
+                                    val doc = Jsoup.parseBodyFragment(html, sharedUrl)
+                                    val content = doc.body()
+                                    content.select("script,style,link,meta,nav,header,footer,button,input,textarea,form,iframe,svg,canvas,noscript").remove()
+                                    content.select("[hidden],[aria-hidden=true]").remove()
+                                    content.select("*").forEach { el ->
+                                        val attrs = el.attributes().asList().map { it.key }
+                                        attrs.forEach { key ->
+                                            val k = key.lowercase()
+                                            if (k.startsWith("on") || k == "class" || k == "id" || k == "srcset" || k == "srcdoc") el.removeAttr(key)
+                                        }
+                                        if (el.tagName() == "img") {
+                                            val src = el.absUrl("src").ifBlank { el.absUrl("data-src") }.ifBlank { el.absUrl("data-original") }
+                                            if (src.startsWith("https://")) { el.attr("src", src); el.attr("alt", el.attr("alt").ifBlank { "صورة من محادثة ChatGPT" }); el.attr("style", "max-width:100%;height:auto;display:block;margin:12px auto") } else el.remove()
+                                        }
                                     }
-                                    if (el.tagName() == "img") {
-                                        val src = el.absUrl("src").ifBlank { el.absUrl("data-src") }.ifBlank { el.absUrl("data-original") }
-                                        if (src.startsWith("https://")) { el.attr("src", src); el.attr("alt", el.attr("alt").ifBlank { "صورة من محادثة ChatGPT" }); el.attr("style", "max-width:100%;height:auto;display:block;margin:12px auto") } else el.remove()
-                                    }
-                                    if (el.tagName() == "a") { val href = el.absUrl("href"); if (href.startsWith("https://")) el.attr("href", href) else el.unwrap() }
-                                }
-                                val title = page.optString("title").ifBlank { "محادثة ChatGPT" }.take(180)
-                                val safeTitle = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                                JSONObject().put("ok", true).put("title", title).put("html", "<h1>$safeTitle</h1>" + content.html()).toString()
-                            } catch (ex: Exception) { JSONObject().put("ok", false).put("error", ex.message ?: "تعذر تجهيز محتوى المحادثة").toString() }
-                            runOnUiThread { timeout.removeCallbacksAndMessages(null); finishImport(result) }
+                                    val title = page.optString("title").ifBlank { "محادثة ChatGPT" }.take(180)
+                                    val safeTitle = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                                    JSONObject().put("ok", true).put("title", title).put("html", "<h1>$safeTitle</h1>" + content.html()).toString()
+                                } catch (ex: Exception) { JSONObject().put("ok", false).put("error", ex.message ?: "تعذر تجهيز محتوى المحادثة").toString() }
+                                runOnUiThread { timeout.removeCallbacksAndMessages(null); finishImport(result) }
+                            }
+                        } catch (ex: Exception) {
+                            finishImport(JSONObject().put("ok", false).put("error", "تعذر قراءة محتوى صفحة المشاركة بعد تحميلها.").toString())
                         }
-                    } catch (ex: Exception) {
-                        finishImport(JSONObject().put("ok", false).put("error", "تعذر قراءة محتوى صفحة المشاركة بعد تحميلها.").toString())
                     }
                 }
+                Handler(Looper.getMainLooper()).postDelayed({ poll() }, 1800)
             }
         }
-        loader.loadUrl(sharedUrl)
+                loader.loadUrl(sharedUrl)
     }
     override fun onDestroy() {
         worker.shutdown()
