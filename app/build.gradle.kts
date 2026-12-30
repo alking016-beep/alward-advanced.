@@ -4,6 +4,7 @@ plugins {
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jsoup:jsoup:1.18.3")
 }
 
 android {
