@@ -101,7 +101,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom));background:linear-g
 </head>
 <body>
 <header class="top"><div class="brand"><div class="logo" aria-hidden="true">و</div><div><h1>الورود المجاني</h1><small>محرر مستنداتك العربية</small></div></div>
-<div class="actions"><button class="primary" onclick="newDoc()">＋ مستند جديد</button><button onclick="saveDoc()">حفظ المستند</button><button onclick="library()">مستنداتي</button><button onclick="exportTxt()">تصدير نص</button><button onclick="window.print()">طباعة / PDF</button></div></header>
+<div class="actions"><button class="primary" onclick="newDoc()">＋ مستند جديد</button><button onclick="saveDoc()">حفظ المستند</button><button onclick="library()">مستنداتي</button><button onclick="exportTxt()">تصدير نص</button><button onclick="toggleChatImport()">استيراد محادثة</button><button onclick="window.print()">تصدير PDF</button></div><div id="chatImportPanel" style="display:none;padding:10px 14px;background:#fff;border-top:1px solid var(--line)"><label for="chatShareUrl" style="display:block;font-size:12px;margin-bottom:6px">رابط مشاركة محادثة ChatGPT</label><input id="chatShareUrl" type="url" placeholder="https://chatgpt.com/share/..." style="width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;direction:ltr;text-align:left"><button class="primary" style="margin-top:8px;width:100%" onclick="importSharedChat()">استيراد المحادثة والصور</button><small style="display:block;margin-top:6px;color:var(--muted)">يجب أن يكون الرابط عاماً ومتاحاً دون تسجيل دخول.</small></div></header>
 <nav id="mobileDock" aria-label="أدوات سريعة">
 <button onclick="newDoc()" class="primary"><span>＋</span>جديد</button>
 <button onclick="saveDoc()"><span>▣</span>حفظ</button>
@@ -171,6 +171,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom));background:linear-g
 <footer>الورود المجاني · الإصدار التجريبي المحسّن</footer><div class="toast" id="toast"></div>
 <script>
 const e=document.getElementById('editor'),n=document.getElementById('name');let id=null,toastTimer;
+function toggleChatImport(){const p=document.getElementById('chatImportPanel');p.style.display=p.style.display==='none'?'block':'none'}
+function importSharedChat(){const u=document.getElementById('chatShareUrl').value.trim();if(!/^https:\/\/(chatgpt\.com|chat\.openai\.com)\/share\/[A-Za-z0-9_-]+\/?(?:\?.*)?$/.test(u)){notify('أدخل رابط مشاركة ChatGPT صحيحاً يبدأ بـ chatgpt.com/share');return}if(!window.AndroidBridge||!AndroidBridge.importSharedConversation){notify('ميزة الاستيراد غير متاحة في هذا الإصدار');return}notify('جارٍ جلب المحادثة. انتظر قليلاً...');AndroidBridge.importSharedConversation(u)}
+window.onSharedConversationImported=function(result){try{const data=JSON.parse(result);if(!data.ok){notify(data.error||'تعذر استيراد المحادثة');return}if(!data.html){notify('لم نعثر على محتوى قابل للاستيراد في الرابط');return}if(e.innerText.trim()&&!confirm('إضافة المحادثة إلى المستند الحالي؟ اضغط إلغاء ثم أنشئ مستنداً جديداً إذا أردت فصلاً بينها.'))return;e.insertAdjacentHTML('beforeend',data.html);if(data.title&&!n.value.trim())n.value=data.title;notify('تم استيراد نص المحادثة. راجع الصور ثم احفظ المستند')}catch(x){notify('حدث خطأ أثناء قراءة المحادثة')}};
 function notify(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.style.display='none',2600)}
 function cmd(c){e.focus();document.execCommand(c,false,null)}
 function size(v){e.focus();document.execCommand('fontSize',false,v)}
