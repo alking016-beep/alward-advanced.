@@ -209,14 +209,20 @@ function cleanPastedHtml(raw){
  });
  return doc.body.innerHTML;
 }
+function insertClipboardImages(files,range){
+ const list=[...files].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!list.length)return;
+ let index=0;const addNext=()=>{if(index>=list.length){notify('تم إدراج الصور المنسوخة من الحافظة. احفظ المستند للاحتفاظ بها.');return}const file=list[index++];const reader=new FileReader();reader.onload=()=>{const img=document.createElement('img');img.src=reader.result;img.alt='صورة من الحافظة';img.style.maxWidth='100%';img.style.height='auto';img.style.display='block';img.style.margin='12px auto';const r=range||document.createRange();if(!range){r.selectNodeContents(e);r.collapse(false)}r.insertNode(img);r.setStartAfter(img);r.collapse(true);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);addNext()};reader.onerror=addNext;reader.readAsDataURL(file)};addNext();
+}
 e.addEventListener('paste',function(ev){
  const cd=ev.clipboardData;if(!cd)return;
+ const imageFiles=[];if(cd.items){for(let i=0;i<cd.items.length;i++){const item=cd.items[i];if(item.kind==='file'&&item.type.startsWith('image/')){const f=item.getAsFile();if(f)imageFiles.push(f)}}}
  let html=cd.getData('text/html');
  if(html){
-  ev.preventDefault();let cleaned=cleanPastedHtml(html);
-  if(!cleaned.trim()){let t=cd.getData('text/plain');document.execCommand('insertText',false,t);return}
-  let sel=window.getSelection();if(!sel||!sel.rangeCount){e.insertAdjacentHTML('beforeend',cleaned)}else{let range=sel.getRangeAt(0);if(!e.contains(range.commonAncestorContainer)){e.focus();range=document.createRange();range.selectNodeContents(e);range.collapse(false)}range.deleteContents();let frag=range.createContextualFragment(cleaned);let last=frag.lastChild;range.insertNode(frag);if(last){range.setStartAfter(last);range.collapse(true);sel.removeAllRanges();sel.addRange(range)}}
-  notify('تم لصق محتوى الصفحة؛ تحقق من ظهور الصور قبل الحفظ.');
+  ev.preventDefault();let cleaned=cleanPastedHtml(html);let sel=window.getSelection();let range=(sel&&sel.rangeCount)?sel.getRangeAt(0):document.createRange();if(!e.contains(range.commonAncestorContainer)){e.focus();range=document.createRange();range.selectNodeContents(e);range.collapse(false)}range.deleteContents();
+  if(cleaned.trim()){const frag=range.createContextualFragment(cleaned);const last=frag.lastChild;range.insertNode(frag);if(last){range.setStartAfter(last);range.collapse(true)}}else{const t=cd.getData('text/plain');if(t){range.insertNode(document.createTextNode(t));range.collapse(false)}}
+  if(imageFiles.length){insertClipboardImages(imageFiles,range)}else{notify('تم لصق النص والتنسيق. إذا لم تظهر صور الصفحة، انسخ كل صورة وحدها أو أدرجها من زر «إدراج صورة».')}
+ }else if(imageFiles.length){
+  ev.preventDefault();let range=document.createRange();const sel=window.getSelection();if(sel&&sel.rangeCount)range=sel.getRangeAt(0);if(!e.contains(range.commonAncestorContainer)){range.selectNodeContents(e);range.collapse(false)}insertClipboardImages(imageFiles,range);
  }
 });
 e.addEventListener('click',ev=>{if(ev.target.tagName==='IMG'){ev.target.style.outline='2px solid #d6a84f';setTimeout(()=>ev.target.style.outline='',700)}});
